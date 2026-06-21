@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>OsteoScan AI — Bone Density Classifier</title>
+  <meta name="description" content="AI-powered osteoporosis classification using bone density T-scores, BMD values, and DXA scan images. Get instant risk assessment."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary: #6366f1;
+      --primary-dark: #4f46e5;
+      --primary-light: #a5b4fc;
+      --accent: #0ea5e9;
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card2: #273449;
+      --border: #334155;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      background-image:
+        radial-gradient(ellipse at 20% 20%, rgba(99,102,241,0.18) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 80%, rgba(14,165,233,0.12) 0%, transparent 60%);
+    }
+
+    /* ── NAV ── */
+    nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1.2rem 2rem;
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(15,23,42,0.85);
+    }
+    .logo {
+      display: flex; align-items: center; gap: .6rem;
+      font-size: 1.25rem; font-weight: 700;
+      background: linear-gradient(135deg, var(--primary-light), var(--accent));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .logo-icon { font-size: 1.6rem; -webkit-text-fill-color: initial; }
+    .nav-badge {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: white; font-size: .7rem; font-weight: 600;
+      padding: .25rem .75rem; border-radius: 999px; letter-spacing: .05em;
+    }
+
+    /* ── HERO ── */
+    .hero { text-align: center; padding: 4rem 1.5rem 2rem; }
+    .hero-tag {
+      display: inline-flex; align-items: center; gap: .5rem;
+      background: rgba(99,102,241,.15); border: 1px solid rgba(99,102,241,.4);
+      color: var(--primary-light); font-size: .8rem; font-weight: 500;
+      padding: .35rem 1rem; border-radius: 999px; margin-bottom: 1.5rem;
+      animation: fade-in .6s ease;
+    }
+    .hero h1 {
+      font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 800; line-height: 1.15;
+      background: linear-gradient(135deg, #fff 40%, var(--primary-light) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      margin-bottom: 1rem; animation: slide-up .6s ease;
+    }
+    .hero p {
+      color: var(--text-muted); max-width: 580px; margin: 0 auto 2rem;
+      line-height: 1.7; font-size: 1.05rem; animation: slide-up .7s ease;
+    }
+    .stats-row {
+      display: flex; justify-content: center; flex-wrap: wrap; gap: 2rem;
+      margin-bottom: 3rem; animation: fade-in .8s ease;
+    }
+    .stat { text-align: center; }
+    .stat-val {
+      font-size: 1.8rem; font-weight: 800;
+      background: linear-gradient(135deg, var(--primary-light), var(--accent));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .stat-label { font-size: .75rem; color: var(--text-muted); margin-top: .2rem; text-transform: uppercase; letter-spacing: .06em; }
+
+    /* ── TAB SWITCHER ── */
+    .tab-wrapper {
+      max-width: 860px; margin: 0 auto 1.5rem; padding: 0 1.5rem;
+    }
+    .tab-bar {
+      display: flex; background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: .35rem; gap: .35rem;
+      animation: slide-up .7s ease;
+    }
+    .tab-btn {
+      flex: 1; padding: .75rem 1rem; border-radius: 10px;
+      border: none; background: transparent; color: var(--text-muted);
+      font-family: inherit; font-size: .92rem; font-weight: 600;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      gap: .5rem; transition: background .2s, color .2s;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: white;
+      box-shadow: 0 4px 16px rgba(99,102,241,.4);
+    }
+    .tab-btn:not(.active):hover { background: var(--card2); color: var(--text); }
+
+    /* ── FORM CARD ── */
+    .form-wrapper { max-width: 860px; margin: 0 auto 4rem; padding: 0 1.5rem; }
+    .form-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 20px; padding: 2.5rem;
+      box-shadow: 0 25px 60px rgba(0,0,0,.4);
+      animation: slide-up .8s ease;
+    }
+    .form-card h2 { font-size: 1.3rem; font-weight: 700; margin-bottom: .4rem; }
+    .form-card > p { color: var(--text-muted); font-size: .9rem; margin-bottom: 2rem; }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* sections */
+    .section-label {
+      font-size: .75rem; font-weight: 600; letter-spacing: .1em;
+      text-transform: uppercase; color: var(--primary-light);
+      margin-bottom: 1rem; display: flex; align-items: center; gap: .5rem;
+    }
+    .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); gap: 1.2rem; margin-bottom: 1.8rem; }
+    .grid-1 { display: grid; grid-template-columns: 280px; gap: 1.2rem; margin-bottom: 1.8rem; }
+
+    .field { display: flex; flex-direction: column; gap: .45rem; }
+    .field label { font-size: .82rem; font-weight: 500; color: var(--text-muted); display: flex; align-items: center; gap: .4rem; }
+    .field .unit { font-size: .7rem; background: rgba(99,102,241,.2); color: var(--primary-light); padding: .1rem .4rem; border-radius: 4px; margin-left: auto; }
+    .field input {
+      background: var(--card2); border: 1.5px solid var(--border);
+      border-radius: 10px; color: var(--text);
+      font-size: .95rem; font-family: inherit;
+      padding: .7rem 1rem; transition: border-color .2s, box-shadow .2s; outline: none;
+    }
+    .field input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(99,102,241,.2); }
+    .field input::placeholder { color: #4b5d7a; }
+
+    /* hint tooltip */
+    .hint-icon {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 16px; height: 16px; border-radius: 50%;
+      background: rgba(148,163,184,.2); color: var(--text-muted);
+      font-size: .65rem; cursor: help; position: relative;
+    }
+    .hint-icon:hover::after {
+      content: attr(data-hint);
+      position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; border: 1px solid var(--border);
+      color: var(--text); font-size: .75rem; padding: .5rem .75rem;
+      border-radius: 8px; white-space: nowrap; z-index: 10;
+      box-shadow: 0 8px 24px rgba(0,0,0,.4);
+    }
+
+    /* error */
+    .error-banner {
+      background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.4);
+      color: #fca5a5; border-radius: 10px; padding: .9rem 1.2rem;
+      font-size: .9rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: .7rem;
+    }
+
+    /* submit */
+    .btn-primary {
+      width: 100%;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: white; border: none; border-radius: 12px;
+      font-size: 1rem; font-weight: 700; font-family: inherit;
+      padding: .9rem 2rem; cursor: pointer;
+      transition: opacity .2s, transform .15s, box-shadow .2s;
+      box-shadow: 0 4px 20px rgba(99,102,241,.4);
+      display: flex; align-items: center; justify-content: center; gap: .6rem;
+    }
+    .btn-primary:hover { opacity: .9; transform: translateY(-1px); box-shadow: 0 8px 28px rgba(99,102,241,.5); }
+    .btn-primary:active { transform: translateY(0); }
+
+    /* ── IMAGE UPLOAD ZONE ── */
+    .drop-zone {
+      position: relative;
+      border: 2px dashed var(--border);
+      border-radius: 16px;
+      padding: 3rem 2rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color .25s, background .25s;
+      background: var(--card2);
+      margin-bottom: 1.5rem;
+    }
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: var(--primary);
+      background: rgba(99,102,241,.08);
+    }
+    .drop-zone input[type="file"] {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+    }
+    .drop-icon {
+      font-size: 3rem; margin-bottom: .8rem;
+      animation: float 3s ease-in-out infinite;
+    }
+    .drop-zone h3 { font-size: 1.05rem; font-weight: 600; margin-bottom: .4rem; }
+    .drop-zone p { font-size: .82rem; color: var(--text-muted); }
+    .drop-zone .formats {
+      margin-top: .8rem;
+      display: flex; justify-content: center; gap: .4rem; flex-wrap: wrap;
+    }
+    .format-tag {
+      font-size: .68rem; font-weight: 600; letter-spacing: .06em;
+      background: rgba(99,102,241,.15); color: var(--primary-light);
+      border: 1px solid rgba(99,102,241,.3);
+      padding: .15rem .55rem; border-radius: 6px;
+    }
+
+    /* preview */
+    .img-preview-wrap {
+      display: none; margin-bottom: 1.5rem; text-align: center;
+    }
+    .img-preview-wrap.show { display: block; animation: fade-in .4s ease; }
+    .img-preview {
+      max-width: 100%; max-height: 280px; border-radius: 14px;
+      border: 2px solid var(--border);
+      box-shadow: 0 8px 32px rgba(0,0,0,.4);
+      object-fit: cover;
+    }
+    .img-preview-info {
+      margin-top: .6rem; font-size: .8rem; color: var(--text-muted);
+    }
+    .clear-btn {
+      margin-top: .5rem; background: transparent;
+      border: 1px solid var(--border); color: var(--text-muted);
+      border-radius: 8px; padding: .35rem .9rem; font-size: .78rem;
+      cursor: pointer; font-family: inherit; transition: all .2s;
+    }
+    .clear-btn:hover { border-color: var(--danger); color: #fca5a5; }
+
+    /* info box */
+    .info-callout {
+      background: rgba(14,165,233,.08); border: 1px solid rgba(14,165,233,.3);
+      border-radius: 12px; padding: 1rem 1.2rem;
+      font-size: .84rem; color: #7dd3fc;
+      display: flex; gap: .7rem; align-items: flex-start;
+      margin-bottom: 1.5rem; line-height: 1.65;
+    }
+    .info-callout .ic-icon { font-size: 1.1rem; flex-shrink: 0; }
+
+    /* ── CLASSES INFO ── */
+    .classes { max-width: 860px; margin: 0 auto 5rem; padding: 0 1.5rem; }
+    .classes h3 { text-align: center; font-size: 1.15rem; font-weight: 600; margin-bottom: 1.5rem; color: var(--text-muted); }
+    .classes-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px,1fr)); gap: 1rem; }
+    .class-card {
+      border-radius: 14px; padding: 1.4rem;
+      border: 1px solid var(--border); background: var(--card);
+      transition: transform .2s;
+    }
+    .class-card:hover { transform: translateY(-3px); }
+    .class-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; margin-right: .6rem; }
+    .class-card .label { font-weight: 700; font-size: 1rem; display: flex; align-items: center; margin-bottom: .5rem; }
+    .class-card p { font-size: .82rem; color: var(--text-muted); line-height: 1.6; }
+
+    /* ── FOOTER ── */
+    footer { text-align: center; padding: 2rem; color: var(--text-muted); font-size: .8rem; border-top: 1px solid var(--border); }
+    footer span { color: var(--primary-light); }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fade-in  { from { opacity: 0; }                    to { opacity: 1; } }
+    @keyframes slide-up { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes float    { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">
+    <span class="logo-icon">🦴</span>
+    OsteoScan AI
+  </div>
+  <div style="display:flex; gap:1.2rem; align-items:center;">
+    <a href="/about" style="color: var(--primary-light); text-decoration:none; font-size:0.85rem; font-weight:600; padding: 0.4rem 0.9rem; background: rgba(99, 102, 241, 0.1); border-radius: 8px; border: 1px solid rgba(99, 102, 241, 0.2); transition: 0.2s;" onmouseover="this.style.background='rgba(99, 102, 241, 0.2)'" onmouseout="this.style.background='rgba(99, 102, 241, 0.1)'">ℹ️ About</a>
+    <a href="/dashboard" style="color: var(--primary-light); text-decoration:none; font-size:0.85rem; font-weight:600; padding: 0.4rem 0.9rem; background: rgba(59, 130, 246, 0.1); border-radius: 8px; border: 1px solid rgba(59, 130, 246, 0.2); transition: 0.2s;" onmouseover="this.style.background='rgba(59, 130, 246, 0.2)'" onmouseout="this.style.background='rgba(59, 130, 246, 0.1)'">📊 View Insights</a>
+    <span class="nav-badge">ML + CNN Powered</span>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="hero-tag">
+    🤖 Machine Learning + Deep Learning Classification
+  </div>
+  <h1>Bone Density Risk<br/>Assessment Tool</h1>
+  <p>Classify bone health as <strong>Normal</strong>, <strong>Osteopenia</strong>, or <strong>Osteoporosis</strong>
+     using clinical measurements or a DXA scan image — powered by Random Forest & CNN models.</p>
+
+  <div class="stats-row">
+    <div class="stat">
+      <div class="stat-val">100%</div>
+      <div class="stat-label">RF Model Accuracy</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val">2</div>
+      <div class="stat-label">Prediction Modes</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val">3</div>
+      <div class="stat-label">Classification Classes</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val">6+</div>
+      <div class="stat-label">ML Models Trained</div>
+    </div>
+  </div>
+</section>
+
+<!-- TAB BAR -->
+<div class="tab-wrapper">
+  <div class="tab-bar" role="tablist">
+    <button class="tab-btn active" id="tab-numeric-btn" role="tab" onclick="switchTab('numeric')">
+      📋 Clinical Measurements
+    </button>
+    <button class="tab-btn" id="tab-image-btn" role="tab" onclick="switchTab('image')">
+      🩻 DXA Scan Image
+    </button>
+  </div>
+</div>
+
+<div class="form-wrapper">
+  <div class="form-card">
+
+    <!-- ── NUMERIC PANEL ── -->
+    <div class="tab-panel active" id="panel-numeric">
+      <h2>📋 Enter Patient Measurements</h2>
+      <p>Fill in all scan values obtained from a DEXA scan report.</p>
+
+      {% if error and active_tab != 'image' %}
+      <div class="error-banner">⚠️ {{ error }}</div>
+      {% endif %}
+      {% if error and not active_tab %}
+      <div class="error-banner">⚠️ {{ error }}</div>
+      {% endif %}
+
+      <form action="/predict" method="POST" id="predForm">
+
+        <!-- SPINE -->
+        <div class="section-label">Spine (Lumbar) Scan</div>
+        <div class="grid-3">
+          <div class="field">
+            <label>
+              Spine BMD
+              <span class="hint-icon" data-hint="Bone Mineral Density of spine (g/cm²)">?</span>
+              <span class="unit">g/cm²</span>
+            </label>
+            <input type="number" name="SPINE_BMD" step="0.001" placeholder="e.g. 0.95" required/>
+          </div>
+          <div class="field">
+            <label>
+              Spine T-Score
+              <span class="hint-icon" data-hint="Standard deviations from young adult mean">?</span>
+              <span class="unit">SD</span>
+            </label>
+            <input type="number" name="SPINE_TSCORE" step="0.1" placeholder="e.g. -1.5" required/>
+          </div>
+        </div>
+
+        <!-- HIP -->
+        <div class="section-label">Hip (Total) Scan</div>
+        <div class="grid-3">
+          <div class="field">
+            <label>
+              Hip BMD
+              <span class="hint-icon" data-hint="Bone Mineral Density of total hip (g/cm²)">?</span>
+              <span class="unit">g/cm²</span>
+            </label>
+            <input type="number" name="HIP_BMD" step="0.001" placeholder="e.g. 1.01" required/>
+          </div>
+          <div class="field">
+            <label>
+              Hip T-Score
+              <span class="hint-icon" data-hint="T-score for total hip">?</span>
+              <span class="unit">SD</span>
+            </label>
+            <input type="number" name="HIP_TSCORE" step="0.1" placeholder="e.g. 0.6" required/>
+          </div>
+        </div>
+
+        <!-- HIP NECK -->
+        <div class="section-label">Hip Neck Scan</div>
+        <div class="grid-3">
+          <div class="field">
+            <label>
+              Hip Neck BMD
+              <span class="hint-icon" data-hint="Bone Mineral Density of femoral neck (g/cm²)">?</span>
+              <span class="unit">g/cm²</span>
+            </label>
+            <input type="number" name="HIPNECK_BMD" step="0.001" placeholder="e.g. 0.82" required/>
+          </div>
+          <div class="field">
+            <label>
+              Hip Neck T-Score
+              <span class="hint-icon" data-hint="T-score for femoral neck">?</span>
+              <span class="unit">SD</span>
+            </label>
+            <input type="number" name="HIPNECK_TSCORE" step="0.1" placeholder="e.g. -0.5" required/>
+          </div>
+        </div>
+
+        <!-- HEIGHT -->
+        <div class="section-label">Patient Details</div>
+        <div class="grid-1">
+          <div class="field">
+            <label>
+              Height
+              <span class="hint-icon" data-hint="Patient height in centimetres">?</span>
+              <span class="unit">cm</span>
+            </label>
+            <input type="number" name="HEIGHT" step="1" placeholder="e.g. 165" required/>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary">
+          🔍 Analyse &amp; Classify
+        </button>
+      </form>
+    </div>
+
+    <!-- ── IMAGE PANEL ── -->
+    <div class="tab-panel" id="panel-image">
+      <h2>🩻 Upload DXA Scan Image</h2>
+      <p>Upload a bone scan image (X-ray or DXA) for AI-powered classification.</p>
+
+      {% if error and active_tab == 'image' %}
+      <div class="error-banner">⚠️ {{ error }}</div>
+      {% endif %}
+
+      <div class="info-callout">
+        <span class="ic-icon">💡</span>
+        <span>For best results, upload a clear <strong>DXA scan</strong> or <strong>bone X-ray</strong> image. The CNN model
+        analyses bone density patterns to classify the scan. If a trained CNN model is not present,
+        a heuristic brightness-density algorithm is used.</span>
+      </div>
+
+      <form action="/predict_image" method="POST" enctype="multipart/form-data" id="imgForm">
+
+        <!-- Drop Zone -->
+        <div class="drop-zone" id="dropZone">
+          <input type="file" name="image" id="imageInput" accept=".png,.jpg,.jpeg,.bmp,.tiff,.webp"
+                 onchange="handleFileSelect(this)" />
+          <div class="drop-icon">🩻</div>
+          <h3>Drop your DXA scan here</h3>
+          <p>or click to browse files</p>
+          <div class="formats">
+            <span class="format-tag">PNG</span>
+            <span class="format-tag">JPG</span>
+            <span class="format-tag">JPEG</span>
+            <span class="format-tag">BMP</span>
+            <span class="format-tag">TIFF</span>
+            <span class="format-tag">WebP</span>
+          </div>
+        </div>
+
+        <!-- Image Preview -->
+        <div class="img-preview-wrap" id="previewWrap">
+          <img id="previewImg" class="img-preview" src="" alt="Selected scan preview"/>
+          <div class="img-preview-info" id="previewInfo"></div>
+          <button type="button" class="clear-btn" onclick="clearFile()">✕ Remove image</button>
+        </div>
+
+        <button type="submit" class="btn-primary" id="imgSubmitBtn" disabled
+                style="opacity:.5; cursor:not-allowed;">
+          🔬 Analyse Scan Image
+        </button>
+      </form>
+    </div>
+
+  </div>
+</div>
+
+<!-- Classification guide -->
+<div class="classes">
+  <h3>Understanding the Classifications</h3>
+  <div class="classes-grid">
+    <div class="class-card">
+      <div class="label"><span class="class-dot" style="background:#22c55e"></span>Normal</div>
+      <p>T-score ≥ -1.0 SD. Bone density is within the healthy range for young adults.</p>
+    </div>
+    <div class="class-card">
+      <div class="label"><span class="class-dot" style="background:#f59e0b"></span>Osteopenia</div>
+      <p>T-score between -1.0 and -2.5 SD. Below normal, but not yet classified as osteoporosis.</p>
+    </div>
+    <div class="class-card">
+      <div class="label"><span class="class-dot" style="background:#ef4444"></span>Osteoporosis</div>
+      <p>T-score ≤ -2.5 SD. Significantly low bone density with high fracture risk.</p>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Built with <span>Flask + scikit-learn + CNN</span> · OsteoScan AI © 2025 — For educational / clinical decision-support use only.
+</footer>
+
+
+
+<script>
+  // ── Tab control ──────────────────────────────────────────────────────────
+  function switchTab(tab) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('panel-' + tab).classList.add('active');
+    document.getElementById('tab-' + tab + '-btn').classList.add('active');
+  }
+
+
+
+  // Auto-switch to image tab if there was an image error
+  const activeTab = "{{ active_tab|default('') }}";
+  if (activeTab === 'image') switchTab('image');
+
+  // ── Drag & Drop ─────────────────────────────────────────────────────────
+  const dropZone = document.getElementById('dropZone');
+
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file) {
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      document.getElementById('imageInput').files = dt.files;
+      showPreview(file);
+    }
+  });
+
+  function handleFileSelect(input) {
+    if (input.files && input.files[0]) showPreview(input.files[0]);
+  }
+
+  function showPreview(file) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      document.getElementById('previewImg').src = e.target.result;
+      document.getElementById('previewInfo').textContent =
+        `${file.name}  ·  ${(file.size / 1024).toFixed(1)} KB`;
+      document.getElementById('previewWrap').classList.add('show');
+      document.getElementById('dropZone').style.display = 'none';
+      const btn = document.getElementById('imgSubmitBtn');
+      btn.disabled = false;
+      btn.style.opacity = '1';
+      btn.style.cursor = 'pointer';
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function clearFile() {
+    document.getElementById('imageInput').value = '';
+    document.getElementById('previewImg').src = '';
+    document.getElementById('previewWrap').classList.remove('show');
+    document.getElementById('dropZone').style.display = '';
+    const btn = document.getElementById('imgSubmitBtn');
+    btn.disabled = true;
+    btn.style.opacity = '.5';
+    btn.style.cursor = 'not-allowed';
+  }
+</script>
+</body>
+</html>

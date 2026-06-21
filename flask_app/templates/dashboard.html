@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics Dashboard - OsteoScan AI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --primary-light: #a5b4fc;
+            --accent: #0ea5e9;
+            --bg: #0f172a;
+            --card: #1e293b;
+            --card2: #273449;
+            --border: #334155;
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            background-image:
+                radial-gradient(ellipse at 20% 20%, rgba(99,102,241,0.12) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 80%, rgba(14,165,233,0.08) 0%, transparent 60%);
+            padding-bottom: 4rem;
+        }
+
+        nav {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 1.2rem 2rem;
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(12px);
+            position: sticky; top: 0; z-index: 50;
+            background: rgba(15,23,42,0.85);
+        }
+
+        .logo {
+            display: flex; align-items: center; gap: .6rem;
+            font-size: 1.25rem; font-weight: 700;
+            text-decoration: none;
+            background: linear-gradient(135deg, var(--primary-light), var(--accent));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1.5rem;
+        }
+
+        .header {
+            margin-bottom: 2.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            letter-spacing: -0.025em;
+        }
+
+        .header p {
+            color: var(--text-muted);
+            margin-top: 0.5rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            transition: transform 0.2s;
+        }
+
+        .stat-card:hover { transform: translateY(-2px); }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 1.5rem;
+        }
+
+        @media (max-width: 600px) {
+            .charts-grid { grid-template-columns: 1fr; }
+        }
+
+        .chart-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            min-height: 350px;
+        }
+
+        .chart-card h3 {
+            font-size: 1.125rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        canvas {
+            width: 100% !important;
+            height: auto !important;
+            max-height: 300px;
+        }
+
+        .btn-back {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            margin-bottom: 1rem;
+            transition: color 0.2s;
+        }
+
+        .btn-back:hover { color: var(--text); }
+        
+        /* Status Colors */
+        .status-success { color: var(--success) !important; }
+        .status-warning { color: var(--warning) !important; }
+        .status-danger { color: var(--danger) !important; }
+    </style>
+</head>
+<body>
+
+<nav>
+    <a href="/" class="logo">
+        <span style="-webkit-text-fill-color: initial;">🦴</span>
+        OsteoScan AI
+    </a>
+    <div style="font-size: 0.85rem; color: var(--text-muted); font-weight: 500;">
+        System Status: <span style="color: var(--success);">● Live</span>
+    </div>
+</nav>
+
+<div class="container">
+    <a href="/" class="btn-back">← Back to Predictor</a>
+    
+    <header class="header">
+        <div>
+            <h1>Insights Dashboard</h1>
+            <p>Analytical overview of bone health data and model performance.</p>
+        </div>
+    </header>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-label">Total Patients Analyzed</div>
+            <div class="stat-value">{{ stats['total_patients'] }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Average T-Score</div>
+            <div class="stat-value {{ 'status-danger' if stats['avg_tscore'] < -2.5 else 'status-warning' if stats['avg_tscore'] < -1.0 else 'status-success' }}">
+                {{ stats['avg_tscore'] }}
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Dataset Completeness</div>
+            <div class="stat-value">100%</div>
+        </div>
+    </div>
+
+    <div class="charts-grid">
+        <!-- Class Distribution -->
+        <div class="chart-card">
+            <h3>📊 Diagnosis Distribution</h3>
+            <canvas id="diagChart"></canvas>
+        </div>
+
+        <!-- Model Accuracy -->
+        <div class="chart-card">
+            <h3>🤖 Model Accuracy (%)</h3>
+            <canvas id="accChart"></canvas>
+        </div>
+
+        <!-- T-Score Distribution -->
+        <div class="chart-card">
+            <h3>📉 T-Score Distribution</h3>
+            <canvas id="tscoreChart"></canvas>
+        </div>
+
+        <!-- BMD Trends -->
+        <div class="chart-card">
+            <h3>📈 Average BMD by Age Group</h3>
+            <canvas id="bmdChart"></canvas>
+        </div>
+    </div>
+</div>
+
+    <!-- Data Injection -->
+    <script id="stats-data" type="application/json">
+        {{ stats | tojson | safe }}
+    </script>
+
+    <script>
+        // Load data from the JSON block
+        const stats = JSON.parse(document.getElementById('stats-data').textContent);
+
+        // Theme colors
+        const colors = {
+            primary: '#6366f1',
+            accent: '#0ea5e9',
+            success: '#22c55e',
+            warning: '#f59e0b',
+            danger: '#ef4444',
+            muted: '#94a3b8',
+            border: '#334155'
+        };
+
+        Chart.defaults.color = '#94a3b8';
+        Chart.defaults.font.family = "'Inter', sans-serif";
+        Chart.defaults.borderColor = 'rgba(51, 65, 85, 0.5)';
+
+        // Diagnosis Chart
+        new Chart(document.getElementById('diagChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Normal', 'Osteopenia', 'Osteoporosis'],
+                datasets: [{
+                    data: [
+                        stats.diagnosis_dist['Normal'],
+                        stats.diagnosis_dist['Osteopenia'],
+                        stats.diagnosis_dist['Osteoporosis']
+                    ],
+                    backgroundColor: [colors.success, colors.warning, colors.danger],
+                    borderWidth: 0,
+                    hoverOffset: 15
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { position: 'bottom' }
+                },
+                cutout: '70%'
+            }
+        });
+
+        // Accuracy Chart
+        new Chart(document.getElementById('accChart'), {
+            type: 'bar',
+            data: {
+                labels: stats.model_accuracies.labels,
+                datasets: [{
+                    label: 'Accuracy Score',
+                    data: stats.model_accuracies.accuracy_scores,
+                    backgroundColor: 'rgba(99, 102, 241, 0.8)',
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                scales: {
+                    x: { min: 80, max: 100 }
+                }
+            }
+        });
+
+        // T-Score Chart
+        new Chart(document.getElementById('tscoreChart'), {
+            type: 'bar',
+            data: {
+                labels: stats.tscore_dist.labels,
+                datasets: [{
+                    label: 'Frequency',
+                    data: stats.tscore_dist.counts,
+                    backgroundColor: 'rgba(14, 165, 233, 0.6)',
+                    borderColor: colors.accent,
+                    borderWidth: 1,
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                scales: {
+                    y: { beginAtZero: true }
+                }
+            }
+        });
+
+        // BMD Trend Chart
+        new Chart(document.getElementById('bmdChart'), {
+            type: 'line',
+            data: {
+                labels: stats.bmd_trends.labels,
+                datasets: [
+                    {
+                        label: 'Spine BMD',
+                        data: stats.bmd_trends.spine,
+                        borderColor: colors.primary,
+                        tension: 0.4,
+                        fill: false
+                    },
+                    {
+                        label: 'Total Hip BMD',
+                        data: stats.bmd_trends.hip,
+                        borderColor: colors.accent,
+                        tension: 0.4,
+                        fill: false
+                    }
+                ]
+            },
+            options: {
+                interaction: {
+                    intersect: false,
+                    mode: 'index',
+                },
+                scales: {
+                    y: { beginAtZero: false }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
